@@ -2725,6 +2725,7 @@ var qrcode = function() {
       coopInvite: 'Пригласить по QR', survivalOn: 'Выживание: вкл', survivalOff: 'Выживание: выкл',
       soundOn: 'Звук: вкл', soundOff: 'Звук: выкл',
       hint: 'Мышь или палец — прицел, клик или касание — бросить животное. Стрелки ← → и Пробел тоже работают.',
+      dangerLine: 'линия переполнения',
       collectionAria: 'Открытые породы', collectionHead: 'Открытые породы', collectionOf: 'из',
       levelTitle: 'Уровень', lockedTitle: 'ещё не открыт',
       canvasAria: 'Игровое поле. Двигайте мышью или стрелками, кликните или нажмите пробел, чтобы бросить животное',
@@ -2756,6 +2757,7 @@ var qrcode = function() {
       coopInvite: 'Invite via QR', survivalOn: 'Survival: on', survivalOff: 'Survival: off',
       soundOn: 'Sound: on', soundOff: 'Sound: off',
       hint: 'Mouse or finger — aim, click or tap — drop the animal. Arrow keys ← → and Space also work.',
+      dangerLine: 'overflow line',
       collectionAria: 'Unlocked breeds', collectionHead: 'Unlocked breeds', collectionOf: 'of',
       levelTitle: 'Level', lockedTitle: 'locked',
       canvasAria: 'Game field. Move with mouse or arrow keys, click or press Space to drop an animal',
@@ -5036,7 +5038,7 @@ var qrcode = function() {
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = 'rgba(176,70,52,' + (active ? 0.9 : 0.6) + ')';
-    ctx.fillText('линия переполнения', INNER.right - 7, DANGER_Y - 5);
+    ctx.fillText(t('dangerLine'), INNER.right - 7, DANGER_Y - 5);
     ctx.restore();
   }
 
