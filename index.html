@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>0xAnimal — пушистая головоломка</title>
+<title>0xAnimal — fluffy merge puzzle</title>
 <style>
   *{box-sizing:border-box}
   html{height:100%}
@@ -215,8 +215,8 @@
   <div class="menu-inner">
     <header class="menu-head">
       <div class="lang-row"><div class="lang-switch" role="group" aria-label="Язык / Language">
-        <button type="button" class="lang-btn" data-lang="ru" aria-pressed="true">RU</button>
-        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        <button type="button" class="lang-btn" data-lang="ru" aria-pressed="false">RU</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
       </div></div>
       <h2 data-i18n="menuTitle">Выберите режим</h2>
       <p data-i18n="menuDesc">Соединяйте одинаковых животных — они превращаются в более крупных и пушистых. Прогресс сохраняется автоматически: игру можно продолжить с того же места.</p>
@@ -2711,8 +2711,9 @@ var qrcode = function() {
 
   // ===== Локализация RU/EN, рекламный мост площадок, портальный режим =====
   const LANG_KEY = '0xanimal-lang';
-  let lang = 'ru';
-  try { const sv = window.localStorage.getItem(LANG_KEY); if (sv === 'en' || sv === 'ru') lang = sv; } catch (e) {}
+  let lang = 'en';
+  if (window.__PG_LANG__ === 'en' || window.__PG_LANG__ === 'ru') lang = window.__PG_LANG__;
+  else { try { const sv = window.localStorage.getItem(LANG_KEY); if (sv === 'en' || sv === 'ru') lang = sv; } catch (e) {} }
   const T = {
     ru: {
       docTitle: '0xAnimal — пушистая головоломка', docSuffix: 'пушистая головоломка',
@@ -2802,6 +2803,8 @@ var qrcode = function() {
       if (window.CrazyGames && window.CrazyGames.SDK) return 'crazygames';
       if (window.PokiSDK) return 'poki';
       if (window.gdsdk) return 'gamedistribution';
+      if (window.bridge && window.bridge.advertisement) return 'playgama';
+      if (window.SDK_OPTIONS && window.SDK_OPTIONS.gameId) return 'gamemonetize';
       return testMode ? 'test' : 'none';
     }
     function setPaused(v){
@@ -2823,6 +2826,17 @@ var qrcode = function() {
             try {
               window.PokiSDK.init().then(function(){ resolve('poki'); }).catch(function(){ resolve(st.platform); });
             } catch (e) { resolve(st.platform); }
+          } else if (st.platform === 'playgama'){
+            try {
+              if (window.bridge.EVENT_NAME && window.bridge.advertisement && window.bridge.advertisement.on){
+                window.bridge.advertisement.on(window.bridge.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, function(s){
+                  if (s === 'closed' || s === 'failed') setPaused(false);
+                });
+              }
+            } catch (e) {}
+            resolve('playgama');
+          } else if (st.platform === 'gamemonetize'){
+            resolve('gamemonetize');
           } else {
             if (st.platform === 'gamedistribution' && window.gdsdk && window.gdsdk.preloadAd){
               try { window.gdsdk.preloadAd(); } catch (e) {}
@@ -2852,11 +2866,23 @@ var qrcode = function() {
     } catch (e) {} }
     function interstitialReady(){
       if (!hasAds() || st.busy) return false;
+      if (st.platform === 'playgama'){
+        try { if (window.bridge.advertisement && window.bridge.advertisement.isInterstitialSupported === false) return false; } catch (e) {}
+        return true;
+      }
       if (Date.now() - st.sessionStart < 45000) return false;
       if (Date.now() - st.lastInterstitial < 60000) return false;
       return true;
     }
-    function rewardedReady(){ return hasAds() && !st.busy; }
+    function rewardedReady(){
+      if (!hasAds() || st.busy) return false;
+      if (st.platform === 'playgama'){
+        try { if (window.bridge.advertisement && window.bridge.advertisement.isRewardedSupported === false) return false; } catch (e) {}
+        return true;
+      }
+      if (st.platform === 'gamemonetize') return false;
+      return true;
+    }
     function gdShow(type, finish){
       try {
         if (!window.gdsdk || !window.gdsdk.showAd) { finish(false); return; }
@@ -2880,6 +2906,16 @@ var qrcode = function() {
           try { window.PokiSDK.commercialBreak().then(function(){ finish(true); }).catch(function(){ finish(false); }); } catch (e) { finish(false); }
         } else if (st.platform === 'gamedistribution'){
           gdShow('display', finish);
+        } else if (st.platform === 'playgama'){
+          try {
+            window.bridge.advertisement.showInterstitial();
+            setTimeout(function(){ finish(true); }, 600);
+          } catch (e) { finish(false); }
+        } else if (st.platform === 'gamemonetize'){
+          try {
+            if (window.sdk && typeof window.sdk.showBanner === 'function') window.sdk.showBanner();
+            finish(true);
+          } catch (e) { finish(false); }
         } else finish(false);
         setTimeout(function(){ finish(false); }, 90000);
       });
@@ -2897,6 +2933,17 @@ var qrcode = function() {
           try { window.PokiSDK.rewardedBreak().then(function(ok){ finish(!!ok); }).catch(function(){ finish(false); }); } catch (e) { finish(false); }
         } else if (st.platform === 'gamedistribution'){
           gdShow('rewarded', finish);
+        } else if (st.platform === 'playgama'){
+          try {
+            var adv = window.bridge.advertisement;
+            var EN = window.bridge.EVENT_NAME;
+            var onState = function(state){
+              if (state === 'rewarded'){ try { if (adv.off && EN) adv.off(EN.REWARDED_STATE_CHANGED, onState); } catch (e) {} finish(true); }
+              else if (state === 'closed' || state === 'failed'){ try { if (adv.off && EN) adv.off(EN.REWARDED_STATE_CHANGED, onState); } catch (e) {} finish(false); }
+            };
+            if (adv.on && EN) adv.on(EN.REWARDED_STATE_CHANGED, onState);
+            adv.showRewarded();
+          } catch (e) { finish(false); }
         } else finish(false);
         setTimeout(function(){ finish(false); }, 90000);
       });
@@ -2957,7 +3004,8 @@ var qrcode = function() {
   }
   function setLang(l){
     lang = (l === 'en') ? 'en' : 'ru';
-    try { window.localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    if (window.__PG_STORE__){ window.__PG_STORE__[LANG_KEY] = lang; try { if (window.bridge && window.bridge.storage) window.bridge.storage.set([LANG_KEY], [lang]).catch(function(){}); } catch (e) {} }
+    else { try { window.localStorage.setItem(LANG_KEY, lang); } catch (e) {} }
     applyStaticLang();
     if (screen !== 'game'){
       els.gameTitle.textContent = t('brand');
@@ -3908,15 +3956,26 @@ var qrcode = function() {
   const memStore = {};
 
   function storageGet(k){
+    if (window.__PG_STORE__) return Object.prototype.hasOwnProperty.call(window.__PG_STORE__, k) ? window.__PG_STORE__[k] : null;
     try { return window.localStorage.getItem(k); }
     catch (e) { return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null; }
   }
   function storageSet(k, v){
     memStore[k] = String(v);
+    if (window.__PG_STORE__){
+      window.__PG_STORE__[k] = String(v);
+      try { if (window.bridge && window.bridge.storage) window.bridge.storage.set([k], [String(v)]).catch(function(){}); } catch (e) {}
+      return;
+    }
     try { window.localStorage.setItem(k, String(v)); } catch (e) {}
   }
   function storageDel(k){
     delete memStore[k];
+    if (window.__PG_STORE__){
+      delete window.__PG_STORE__[k];
+      try { if (window.bridge && window.bridge.storage) window.bridge.storage.delete([k]).catch(function(){}); } catch (e) {}
+      return;
+    }
     try { window.localStorage.removeItem(k); } catch (e) {}
   }
   function loadProgress(){
@@ -4611,7 +4670,7 @@ var qrcode = function() {
   let soundOn = true;
   let lastThud = -1;
   function ensureAudio(){
-    if (!soundOn) return null;
+    if (!soundOn || window.__PLATFORM_PAUSED__ || window.__PLATFORM_MUTED__) return null;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
@@ -5127,7 +5186,7 @@ var qrcode = function() {
     let dt = (ts - lastTs) / 1000;
     lastTs = ts;
     if (dt > 0.1) dt = 0.1;
-    if (!frozen && !adPaused && coop.role !== 'guest'){
+    if (!frozen && !adPaused && !window.__PLATFORM_PAUSED__ && coop.role !== 'guest'){
       acc += dt;
       let steps = 0;
       while (acc >= DT && steps < 8){ advance(DT); acc -= DT; steps++; }
@@ -5511,6 +5570,7 @@ var qrcode = function() {
     coop: function(){ return { role: coop.role, peer: coop.peer, available: coopServerAvailable() }; },
     lang: function(){ return lang; },
     setLang: function(l){ setLang(l); },
+    setSound: function(v){ soundOn = !!v; updateSoundUI(); },
     isEmbedded: function(){ return portalEmbedded; },
     ad: function(){ return { platform: AdBridge.platform(), hasAds: AdBridge.hasAds(), testMode: AdBridge.testMode(), paused: AdBridge.paused(), reviveUsed: reviveUsed, doubleUsed: doubleUsed, interstitialReady: AdBridge.interstitialReady(), rewardedReady: AdBridge.rewardedReady() }; },
     revive: function(){ reviveGame(); },
