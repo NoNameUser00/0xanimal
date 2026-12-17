@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>0xAnimal — fluffy merge puzzle</title>
 <style>
-  *{box-sizing:border-box}
-  html{height:100%}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{height:100%;-webkit-tap-highlight-color:transparent}
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:12px 16px;color:#3f2a1d;font-family:"Segoe UI",system-ui,-apple-system,"Trebuchet MS",sans-serif;background:radial-gradient(1100px 650px at 12% -10%,#fff7e9 0%,rgba(255,247,233,0) 60%),radial-gradient(900px 600px at 108% 112%,#f4d3b2 0%,rgba(244,211,178,0) 55%),#f2e0c8;overflow-x:hidden}
+  body{-webkit-user-select:none;-moz-user-select:none;user-select:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+  button,canvas,a,label,input{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
   .app{--board-w:min(420px,94vw,max(240px,calc((100vh - 320px) * 0.65625)));width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
   .hud{width:var(--board-w);display:flex;flex-direction:column;gap:8px}
   .brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -211,7 +213,7 @@
   </footer>
   <section class="collection" id="collection" data-i18n-aria="collectionAria" aria-label="Открытые породы"></section>
 </div>
-<section class="menu" id="menu" aria-label="Выбор режима игры">
+<section class="menu" id="menu" data-i18n-aria="menuAria" aria-label="Выбор режима игры">
   <div class="menu-inner">
     <header class="menu-head">
       <div class="lang-row"><div class="lang-switch" role="group" aria-label="Язык / Language">
@@ -234,7 +236,7 @@
   </div>
 </section>
 
-<section class="menu coop-layer" id="coop" hidden aria-label="Совместная игра">
+<section class="menu coop-layer" id="coop" hidden data-i18n-aria="coopAria" aria-label="Совместная игра">
   <div class="menu-inner" style="max-width:460px">
     <header class="menu-head">
       <h2 data-i18n="coopTitle">Совместная игра</h2>
@@ -2550,7 +2552,6 @@ var qrcode = function() {
 }));
 
 </script>
-<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
 <script>
 (function(){
   "use strict";
@@ -2703,7 +2704,7 @@ var qrcode = function() {
   const MODES = {
     cats: { key:'cats', title:'0xAnimal', cardTitle:'Коты', desc:'30 пород: домашние любимцы и дикие кошки. Открывайте их одну за другой.', sub:'Роняйте котов в коробку: одинаковые породы сливаются в более крупных и пушистых.', over:'Коты заняли всю коробку. Попробуйте ещё раз — в этот раз получится дальше!', iconLevel:8, breeds: CAT_BREEDS, en:{ title:'0xAnimal', cardTitle:'Cats', desc:'30 breeds: from house pets to wild cats. Unlock them one by one.', sub:'Drop cats into the box: matching breeds merge into bigger, fluffier ones.', over:"The cats have filled the box. Try again — you'll get further this time!" } },
     dogs: { key:'dogs', title:'Слияние собак', cardTitle:'Собаки', desc:'30 пород: от маленьких непосед до больших охранников. Открывайте их одну за другой.', sub:'Роняйте собак в коробку: одинаковые породы сливаются в более крупных и лохматых.', over:'Собаки заняли всю коробку. Попробуйте ещё раз — в этот раз получится дальше!', iconLevel:9, breeds: DOG_BREEDS, en:{ title:'Dog Merge', cardTitle:'Dogs', desc:'30 breeds: from tiny rascals to big guardians. Unlock them one by one.', sub:'Drop dogs into the box: matching breeds merge into bigger, shaggier ones.', over:"The dogs have filled the box. Try again — you'll get further this time!" } },
-    world: { key:'world', title:'Слияние зверей', cardTitle:'Мировой режим', desc:'30 зверей со всего света. Открывайте их одну за другой.', sub:'Роняйте зверей со всего света: одинаковые виды сливаются в более крупных.', over:'Звери заняли всю коробку. Попробуйте ещё раз — в этот раз получится дальше!', iconLevel:8, breeds: WORLD_BREEDS }
+    world: { key:'world', title:'Слияние зверей', cardTitle:'Мировой режим', desc:'30 зверей со всего света. Открывайте их одну за другой.', sub:'Роняйте зверей со всего света: одинаковые виды сливаются в более крупных.', over:'Звери заняли всю коробку. Попробуйте ещё раз — в этот раз получится дальше!', iconLevel:8, breeds: WORLD_BREEDS, en:{ title:'Wild Merge', cardTitle:'Wild', desc:'30 wild animals from around the world. Unlock them one by one.', sub:'Drop wild animals from around the world: matching species merge into bigger ones.', over:"The animals have filled the box. Try again — you'll get further this time!" } }
   };
   let modeKey = 'cats';
   let BREEDS = MODES.cats.breeds;
@@ -2735,6 +2736,7 @@ var qrcode = function() {
       survivalDesc: 'Хищники съедают более мелких не хищников, если те задержатся рядом. Травоядные пугаются, дрожат и ждут своей участи.',
       coopBtn: 'Совместный режим по QR',
       menuFoot: 'Управление: мышь или палец — прицел и бросок; стрелки ← → и Пробел — с клавиатуры.',
+      menuAria: 'Выбор режима игры', coopAria: 'Совместная игра',
       coopTitle: 'Совместная игра', close: 'Закрыть', modeCats: 'Коты', modeDogs: 'Собаки', modeWorld: 'Звери',
       coopHello: 'Игрок 2 подключился! Можно играть.',
       coopConnecting: 'Подключение к игре…',
@@ -2767,6 +2769,7 @@ var qrcode = function() {
       survivalDesc: 'Predators eat smaller non-predators if they linger nearby. Prey get scared, tremble and await their fate.',
       coopBtn: 'Co-op game via QR',
       menuFoot: 'Controls: mouse or finger — aim and drop; arrow keys ← → and Space on keyboard.',
+      menuAria: 'Game mode selection', coopAria: 'Co-op game',
       coopTitle: 'Co-op game', close: 'Close', modeCats: 'Cats', modeDogs: 'Dogs', modeWorld: 'Wild',
       coopHello: 'Player 2 joined! You can play.',
       coopConnecting: 'Connecting to the game…',
