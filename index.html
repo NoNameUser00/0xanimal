@@ -15,7 +15,7 @@
   .hud{width:var(--board-w);display:flex;flex-direction:column;gap:8px}
   .brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .brand-text{min-width:0}
-  .brand h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(20px,5vw,26px);letter-spacing:.2px;color:#3a2415}
+  .brand h1{margin:0;font-family:ui-monospace,"Cascadia Mono","Consolas","Menlo","Courier New",monospace;font-size:clamp(20px,5vw,26px);letter-spacing:.2px;color:#3a2415;font-variant-numeric:slashed-zero;font-feature-settings:"zero" 1}
   .brand p{margin:2px 0 0;font-size:12px;line-height:1.25;color:#86664e}
   .btn.small{padding:6px 12px;font-size:12px;border-radius:10px;box-shadow:0 2px 0 #d8b48d;flex:none}
   .panel-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -2896,6 +2896,7 @@ var qrcode = function() {
         return true;
       }
       if (st.platform === 'gamemonetize'){
+        if (!window.sdk || typeof window.sdk.showBanner !== 'function') return false;
         if (Date.now() - st.sessionStart < 45000) return false;
         if (Date.now() - st.lastInterstitial < 45000) return false;
         return true;
@@ -5207,6 +5208,21 @@ var qrcode = function() {
   }
 
   let lastTs = 0, acc = 0;
+  let lastTimedAd = 0;
+  const TIMED_AD_INTERVAL = 60000;
+  function maybeTimedInterstitial(ts){
+    if (AdBridge.platform() !== 'gamemonetize') return;
+    if (!AdBridge.hasAds()) return;
+    if (window.__PLATFORM_PAUSED__ || adPaused || frozen) return;
+    if (coop.role === 'host' || coop.role === 'guest') return;
+    if (state !== 'playing') return;
+    if (screen !== 'game') return;
+    if (!lastTimedAd) lastTimedAd = ts;
+    if (ts - lastTimedAd < TIMED_AD_INTERVAL) return;
+    if (!AdBridge.interstitialReady()) return;
+    lastTimedAd = ts;
+    AdBridge.showInterstitial();
+  }
   function frame(ts){
     if (screen !== 'game'){
       lastTs = ts; acc = 0;
@@ -5217,6 +5233,7 @@ var qrcode = function() {
     let dt = (ts - lastTs) / 1000;
     lastTs = ts;
     if (dt > 0.1) dt = 0.1;
+    maybeTimedInterstitial(ts);
     if (!frozen && !adPaused && !window.__PLATFORM_PAUSED__ && coop.role !== 'guest'){
       acc += dt;
       let steps = 0;
